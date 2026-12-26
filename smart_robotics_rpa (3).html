@@ -1,0 +1,1426 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>الاختبار التفاعلي الشامل - Smart Robotics (RPA)</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Cairo for Arabic UI & Inter for English Content -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            cairo: ['Cairo', 'sans-serif'],
+            inter: ['Inter', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="font-cairo bg-slate-100 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen transition-colors duration-300 selection:bg-blue-500 selection:text-white">
+
+  <!-- Confetti Canvas Overlay -->
+  <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-50"></canvas>
+
+  <!-- Custom Toast Notification Container -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+  <!-- Custom Confirmation Modal (Replaces native confirm) -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl text-center">
+      <div class="text-4xl mb-3">⚠️</div>
+      <h3 class="text-lg font-extrabold mb-2">تصفير التقدم المحفوظ</h3>
+      <p class="text-sm text-slate-600 dark:text-slate-400 mb-6">هل أنت متأكد من مسح جميع الأسئلة المحلولة، الأخطاء، المفضلة، وحالة حفظ المقالي؟</p>
+      <div class="flex gap-3 justify-center">
+        <button id="confirm-yes" class="flex-1 py-2.5 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-bold text-sm transition">نعم، صفّر الكل</button>
+        <button id="confirm-no" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-sm transition">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main App Wrapper -->
+  <div class="max-w-4xl mx-auto px-4 py-5 pb-14">
+
+    <!-- Hero Header -->
+    <header class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-blue-900 to-indigo-700 text-white p-6 sm:p-7 shadow-xl mb-6">
+      <div class="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-white/10 blur-2xl pointer-events-none"></div>
+      <div class="absolute -bottom-14 -right-10 w-56 h-56 rounded-full bg-indigo-400/20 blur-2xl pointer-events-none"></div>
+
+      <div class="relative z-10 flex items-center justify-between gap-3 mb-4">
+        <span class="inline-flex items-center gap-1.5 bg-white/15 backdrop-blur-md px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-bold">
+          🎓 الفرقة الثالثة — علوم بيانات (HITU)
+        </span>
+        <div class="flex items-center gap-2">
+          <button id="sound-btn" aria-label="تبديل الصوت" title="تفعيل/كتم الصوت" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg transition active:scale-95">🔊</button>
+          <button id="theme-btn" aria-label="تبديل الوضع الليلي" title="الوضع الليلي / النهاري" class="w-10 h-10 rounded-xl bg-white/15 hover:bg-white/25 flex items-center justify-center text-lg transition active:scale-95">🌙</button>
+        </div>
+      </div>
+
+      <h1 class="relative z-10 text-2xl sm:text-3xl font-black tracking-tight mb-1.5">🤖 Smart Robotics (RPA)</h1>
+      <p class="relative z-10 text-sm sm:text-base text-blue-100 font-semibold">الاختبار التفاعلي الشامل — 40 سؤال اختيار من متعدد + 7 بطاقات مقالي ذكية</p>
+      <div class="relative z-10 mt-3.5">
+        <div class="inline-flex items-center gap-2 px-4 py-2 rounded-2xl bg-gradient-to-r from-amber-400/20 to-emerald-400/20 border border-amber-300/35 text-amber-200 text-xs sm:text-sm font-extrabold shadow-sm">
+          <span>✨</span>
+          <span>إعداد ليدر الفرقة الثالثة علوم بيانات: نور الدين عماد</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW 1: HOME DASHBOARD -->
+    <main id="view-home" class="space-y-6">
+      <!-- 4 Live Stat Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center shadow-sm">
+          <div class="text-2xl sm:text-3xl font-black text-blue-600 dark:text-blue-400" id="stat-total">47</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">إجمالي الأسئلة</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center shadow-sm">
+          <div class="text-2xl sm:text-3xl font-black text-emerald-600 dark:text-emerald-400" id="stat-solved">0</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">أسئلة محلولة</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center shadow-sm">
+          <div class="text-2xl sm:text-3xl font-black text-rose-600 dark:text-rose-400" id="stat-mistakes">0</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">أخطاء للمراجعة</div>
+        </div>
+        <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 text-center shadow-sm">
+          <div class="text-2xl sm:text-3xl font-black text-amber-500 dark:text-amber-400" id="stat-favs">0</div>
+          <div class="text-xs sm:text-sm font-bold text-slate-500 dark:text-slate-400 mt-1">المفضلة ⭐</div>
+        </div>
+      </div>
+
+      <!-- 6 Mode Cards -->
+      <div>
+        <h2 class="text-lg font-extrabold mb-3 flex items-center gap-2">🚀 اختر وضع المذاكرة</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+
+          <!-- Mode 1: Ordered MCQ -->
+          <button onclick="openQuiz('ordered')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-blue-500 dark:hover:border-blue-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300">40 سؤال</span>
+            <div class="w-12 h-12 rounded-2xl bg-blue-100 dark:bg-blue-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">📝</div>
+            <div class="pl-12">
+              <h3 class="font-extrabold text-base mb-1">اختبار MCQ بالترتيب</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">حل الـ 40 سؤال بنفس ترتيب الاختيارات (A إلى D) مع تصحيح فوري وشرح بالعربي.</p>
+            </div>
+          </button>
+
+          <!-- Mode 2: Timed Random Exam -->
+          <button onclick="openQuiz('exam')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-violet-500 dark:hover:border-violet-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-violet-100 dark:bg-violet-900/40 text-violet-700 dark:text-violet-300">بتوقيت ⏱️</span>
+            <div class="w-12 h-12 rounded-2xl bg-violet-100 dark:bg-violet-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">🔀</div>
+            <div class="pl-14">
+              <h3 class="font-extrabold text-base mb-1">امتحان شامل عشوائي</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">خلط الأسئلة مع مؤقت وعداد سلسلة 🔥 وتقييم نهائي واحتفال عند النجاح.</p>
+            </div>
+          </button>
+
+          <!-- Mode 3: Essay Flashcards -->
+          <button onclick="openView('essay')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-emerald-500 dark:hover:border-emerald-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">3 أوضاع</span>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-100 dark:bg-emerald-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">💡</div>
+            <div class="pl-12">
+              <h3 class="font-extrabold text-base mb-1">المقالي التفاعلي (7 أسئلة)</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">بطاقات ذكية + أكمل الفراغات بالضغط 🧩 + تسميع ذكي بالـ Keywords ✍️.</p>
+            </div>
+          </button>
+
+          <!-- Mode 4: Quick Review & Search -->
+          <button onclick="openView('review')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-cyan-500 dark:hover:border-cyan-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-cyan-100 dark:bg-cyan-900/40 text-cyan-700 dark:text-cyan-300">بحث فوري 🔍</span>
+            <div class="w-12 h-12 rounded-2xl bg-cyan-100 dark:bg-cyan-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">⚡</div>
+            <div class="pl-16">
+              <h3 class="font-extrabold text-base mb-1">المراجعة السريعة والبحث</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">عرض كل الـ 47 سؤال بالإجابات النموذجية والشرح مع بحث فوري.</p>
+            </div>
+          </button>
+
+          <!-- Mode 5: Mistakes Only -->
+          <button onclick="openQuiz('mistakes')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-rose-500 dark:hover:border-rose-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span id="pill-mistakes" class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 dark:bg-rose-900/40 text-rose-700 dark:text-rose-300">0 أخطاء</span>
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 dark:bg-rose-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">🔁</div>
+            <div class="pl-12">
+              <h3 class="font-extrabold text-base mb-1">مراجعة الأخطاء فقط</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">حل الأسئلة التي أخطأت فيها فقط لتثبيت المعلومة قبل اللجنة.</p>
+            </div>
+          </button>
+
+          <!-- Mode 6: Favorites -->
+          <button onclick="openView('favs')" class="group relative text-right bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 hover:border-amber-500 dark:hover:border-amber-500 rounded-2xl p-5 shadow-sm hover:shadow-md transition-all flex items-start gap-4">
+            <span id="pill-favs" class="absolute top-3.5 left-3.5 text-xs font-extrabold px-2.5 py-1 rounded-full bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">0 مفضلة</span>
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center text-2xl shrink-0 group-hover:scale-110 transition">⭐</div>
+            <div class="pl-12">
+              <h3 class="font-extrabold text-base mb-1">الأسئلة المفضلة</h3>
+              <p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">الأسئلة المهمة أو الصعبة التي قمت بحفظها بنجمة للرجوع إليها سريعاً.</p>
+            </div>
+          </button>
+
+        </div>
+      </div>
+
+      <!-- Reset Progress Button -->
+      <div class="text-center pt-2">
+        <button onclick="askResetProgress()" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-slate-300 dark:border-slate-700 text-xs font-bold text-slate-600 dark:text-slate-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 hover:text-rose-600 hover:border-rose-300 transition">
+          🗑️ تصفير التقدم المحفوظ
+        </button>
+      </div>
+    </main>
+
+    <!-- VIEW 2: ACTIVE QUIZ -->
+    <section id="view-quiz" class="hidden space-y-4">
+      <!-- Top Quiz Bar -->
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🏠 الرئيسية</button>
+          <div class="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-extrabold">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-100 dark:bg-slate-800">سؤال <span id="q-idx">1</span>/<span id="q-total">40</span></span>
+            <span class="text-emerald-600 dark:text-emerald-400">✅ <span id="score-ok">0</span></span>
+            <span class="text-rose-600 dark:text-rose-400">❌ <span id="score-bad">0</span></span>
+            <span id="streak-badge" class="px-2.5 py-1 rounded-lg bg-orange-100 dark:bg-orange-900/40 text-orange-600 dark:text-orange-300 transition-transform duration-200">🔥 سلسلة: <span id="streak-val">0</span></span>
+            <span id="timer-box" class="px-2.5 py-1 rounded-lg bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-mono">⏱️ 00:00</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="auto-advance-btn" onclick="toggleAutoAdvance()" class="px-3 py-2 rounded-xl border-2 font-bold text-xs sm:text-sm transition active:scale-95">انتقال تلقائي ⚡</button>
+            <button onclick="toggleNavDrawer()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🗺️ الخريطة</button>
+          </div>
+        </div>
+        <!-- Progress Bar -->
+        <div class="w-full h-2.5 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
+          <div id="prog-fill" class="h-full bg-gradient-to-l from-blue-600 to-violet-500 transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <!-- Question Navigator Map Drawer -->
+      <div id="nav-drawer" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400 mb-3">خريطة الأسئلة (اضغط على أي رقم للانتقال المباشر):</div>
+        <div id="nav-grid" class="grid grid-cols-5 sm:grid-cols-10 gap-2"></div>
+      </div>
+
+      <!-- Active Question Card -->
+      <div id="q-card" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 sm:p-6 shadow-sm"></div>
+
+      <!-- Navigation Controls -->
+      <div class="flex items-center justify-between gap-3">
+        <button id="prev-btn" onclick="navQuiz(-1)" class="px-5 py-3 rounded-xl bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 font-bold text-sm hover:border-blue-500 disabled:opacity-40 transition">⬅️ السابق</button>
+        <button id="next-btn" onclick="navQuiz(1)" class="px-6 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md transition">التالي ➡️</button>
+      </div>
+    </section>
+
+    <!-- VIEW 3: QUIZ RESULT SCREEN -->
+    <section id="view-result" class="hidden bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-7 sm:p-9 shadow-lg text-center space-y-5">
+      <div id="res-emoji" class="text-6xl">🏆</div>
+      <div>
+        <h2 id="res-title" class="text-2xl sm:text-3xl font-black mb-2">نتيجتك: 0 / 40</h2>
+        <p id="res-sub" class="text-sm sm:text-base text-slate-600 dark:text-slate-400 font-semibold"></p>
+      </div>
+      <div class="inline-flex flex-wrap justify-center gap-3 bg-slate-100 dark:bg-slate-800/80 px-5 py-3 rounded-2xl text-sm font-bold">
+        <span>⏱️ الوقت: <span id="res-time" class="text-blue-600 dark:text-blue-400">00:00</span></span>
+        <span>|</span>
+        <span>🔥 أعلى سلسلة: <span id="res-streak" class="text-orange-500">0</span></span>
+      </div>
+      <div class="flex flex-wrap justify-center gap-3 pt-2">
+        <button id="retry-wrong-btn" onclick="openQuiz('mistakes')" class="hidden px-5 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm shadow transition">🔁 راجع أخطاءك فقط</button>
+        <button onclick="copyResult()" class="px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm shadow transition">📋 نسخ النتيجة</button>
+        <button onclick="goHome()" class="px-5 py-3 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition">🏠 العودة للرئيسية</button>
+      </div>
+      <div class="pt-4 border-t border-slate-200 dark:border-slate-800 text-xs font-bold text-slate-500 dark:text-slate-400">
+        إعداد ليدر الفرقة الثالثة علوم بيانات: نور الدين عماد
+      </div>
+    </section>
+
+    <!-- VIEW 4: ESSAY FLASHCARDS -->
+    <section id="view-essay" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🏠 الرئيسية</button>
+          <div class="flex items-center gap-3 text-xs sm:text-sm font-extrabold">
+            <span class="text-emerald-600 dark:text-emerald-400">حفظتها ✅: <span id="essay-ok">0</span>/7</span>
+            <span class="text-amber-600 dark:text-amber-400">أراجعها 🔁: <span id="essay-rev">0</span></span>
+          </div>
+          <button id="essay-filter-btn" onclick="toggleEssayFilter()" class="px-3.5 py-2 rounded-xl bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-300 font-bold text-xs sm:text-sm transition">فلتر المراجعة 🔁</button>
+        </div>
+
+        <!-- 3 Interactive Essay Study Modes Switcher -->
+        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-100 dark:border-slate-800">
+          <button id="emode-cards" onclick="setEssayMode('cards')" class="py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm transition">💡 البطاقات</button>
+          <button id="emode-blanks" onclick="setEssayMode('blanks')" class="py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm transition">🧩 أكمل الفراغات</button>
+          <button id="emode-recite" onclick="setEssayMode('recite')" class="py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm transition">✍️ التسميع الذكي</button>
+        </div>
+      </div>
+      <div id="essay-list" class="space-y-4"></div>
+    </section>
+
+    <!-- VIEW 5: QUICK REVIEW & SEARCH -->
+    <section id="view-review" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🏠 الرئيسية</button>
+        <span class="font-extrabold text-sm sm:text-base">⚡ المراجعة السريعة (47 سؤال)</span>
+      </div>
+      <div class="relative">
+        <input type="text" id="search-input" placeholder="🔍 ابحث بأي كلمة في الـ 40 سؤال MCQ أو الـ 7 أسئلة مقالي..." class="w-full py-3.5 px-5 rounded-2xl bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 focus:border-blue-500 outline-none text-sm sm:text-base shadow-sm transition">
+      </div>
+      <div id="review-list" class="space-y-4"></div>
+    </section>
+
+    <!-- VIEW 6: FAVORITES -->
+    <section id="view-favs" class="hidden space-y-4">
+      <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
+        <button onclick="goHome()" class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🏠 الرئيسية</button>
+        <span class="font-extrabold text-sm sm:text-base">⭐ الأسئلة المفضلة</span>
+      </div>
+      <div id="fav-list" class="space-y-4"></div>
+    </section>
+
+    <!-- Footer Signature -->
+    <footer class="mt-10 pt-5 border-t border-slate-200 dark:border-slate-800 text-center">
+      <p class="text-xs sm:text-sm font-extrabold text-slate-800 dark:text-slate-200">
+        إعداد ليدر الفرقة الثالثة علوم بيانات: <span class="text-blue-600 dark:text-emerald-400">نور الدين عماد</span>
+      </p>
+      <p class="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400 mt-1">
+        جامعة حلوان التكنولوجية الدولية (HITU) — مقرر Smart Robotics (RPA)
+      </p>
+    </footer>
+
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. EXACT DATA: 40 MCQ QUESTIONS & 7 CONCISE ESSAY FLASHCARDS
+    // =========================================================================
+    const MCQS = [
+      { id: 1, q: "RPA is best described as technology that automates:", options: ["A. Rule-based, repetitive digital tasks using software robots", "B. Physical assembly-line work with mechanical arms", "C. Creative design decisions", "D. Hardware manufacturing of servers"], ans: 0, note: "الـ RPA بيأتمت المهام الرقمية المتكررة المبنية على قواعد ثابتة باستخدام روبوتات برمجية." },
+      { id: 2, q: "An attended bot is one that:", options: ["A. Runs only on servers with no human involvement", "B. Is used only for testing", "C. Cannot interact with applications", "D. Works alongside a user on their desktop and is triggered by them"], ans: 3, note: "الـ Attended Bot بيشتغل كمساعد رقمي على جهاز الموظف والموظف هو اللي بيشغّله." },
+      { id: 3, q: "The 'robot' in RPA refers to:", options: ["A. A physical humanoid machine", "B. A drone", "C. A software program that performs tasks", "D. A network router"], ans: 2, note: "الروبوت في الـ RPA هو برنامج (Software) مش جهاز مادي." },
+      { id: 4, q: "Which RPA component schedules, deploys and monitors bots centrally?", options: ["A. Orchestrator / Control Room", "B. Recorder", "C. Selector", "D. Activity pane"], ans: 0, note: "الـ Orchestrator (أو Control Room) هو المسؤول عن جدولة ونشر ومراقبة البوتات بشكل مركزي." },
+      { id: 5, q: "Unattended bots typically run on:", options: ["A. The employee's laptop while they watch", "B. Servers or virtual machines without human triggering", "C. Mobile phones only", "D. Printers"], ans: 1, note: "الـ Unattended Bots بتشتغل تلقائياً على سيرفرات أو VMs بدون تدخل بشري." },
+      { id: 6, q: "Work queues are mainly used to:", options: ["A. Store transaction items so multiple bots can process them in a distributed way", "B. Encrypt files", "C. Draw flowcharts", "D. Replace the orchestrator"], ans: 0, note: "الـ Work Queues بتخزن المعاملات عشان أكتر من بوت يوزعوا الشغل ويعالجوها بالتوازي." },
+      { id: 7, q: "Task mining mainly captures:", options: ["A. Server CPU temperature", "B. User desktop interactions such as clicks and keystrokes", "C. Bank transactions only", "D. Network packets"], ans: 1, note: "الـ Task Mining بيسجل تفاعلات المستخدم على الجهاز (ضغطات الماوس والكيبورد) لاكتشاف فرص الأتمتة." },
+      { id: 8, q: "What does PDD stand for in RPA projects?", options: ["A. Program Debug Data", "B. Platform Design Draft", "C. Public Deployment Directory", "D. Process Definition Document"], ans: 3, note: "PDD = Process Definition Document (وثيقة توصيف العملية المطلوب أتمتتها)." },
+      { id: 9, q: "A variable in an RPA workflow is used to:", options: ["A. Store data temporarily during execution", "B. Install software", "C. Restart the bot", "D. Encrypt the network"], ans: 0, note: "المتغير (Variable) بيُستخدم لتخزين البيانات مؤقتاً أثناء تشغيل الـ Workflow." },
+      { id: 10, q: "Which construct makes a decision between two paths?", options: ["A. For Each", "B. Delay", "C. If / Else", "D. Log Message"], ans: 2, note: "جملة If / Else هي المسؤولة عن اتخاذ قرار بين مسارين." },
+      { id: 11, q: "A variable in an RPA workflow is used to:", options: ["A. Store data temporarily during execution", "B. Install software", "C. Restart the bot", "D. Encrypt the network"], ans: 0, note: "⚠️ ملحوظة: السؤال ده مكرر بالنص من سؤال رقم 9 في بنك الأسئلة." },
+      { id: 12, q: "OCR is used to:", options: ["A. Schedule bots", "B. Compress video", "C. Uniquely identify a UI element for the bot to interact with", "D. Encrypt PDFs"], ans: 2, note: "⚠️ تنبيه مهم: في خطأ في صياغة السؤال في البنك! الاختيار (C) هو في الحقيقة تعريف الـ Selector مش الـ OCR (الـ OCR وظيفته استخراج النص من الصور والـ PDF الممسوح ضوئياً). لكن الإجابة المقصودة في البنك هنا هي C." },
+      { id: 13, q: "Screen scraping refers to:", options: ["A. Cleaning the physical monitor", "B. Extracting data displayed on a screen or application UI", "C. Deleting screenshots", "D. Recording audio"], ans: 1, note: "الـ Screen Scraping هو استخراج البيانات المعروضة على الشاشة أو واجهة البرنامج." },
+      { id: 14, q: "Why use wait or element-exists checks in UI automation?", options: ["A. To handle dynamic loading so the bot doesn't act before elements appear", "B. To slow down the process on purpose always", "C. To lock the screen", "D. To rename variables"], ans: 0, note: "عشان البوت يستنى تحميل الصفحة أو العنصر وما يضغطش قبل ما يظهر." },
+      { id: 15, q: "Typical RPA lifecycle environments are:", options: ["A. Local only", "B. Home, Work, Café", "C. Input, Output only", "D. Development, Test/UAT, Production"], ans: 3, note: "بيئات دورة حياة الـ RPA هي: التطوير (Dev)، الاختبار (Test/UAT)، والإنتاج (Production)." },
+      { id: 16, q: "A business exception occurs when:", options: ["A. Data or a case violates a business rule, e.g. a missing invoice number", "B. The application crashes", "C. The network is down", "D. A selector breaks"], ans: 0, note: "الـ Business Exception بيحصل لما البيانات تخالف قاعدة عمل (زي رقم فاتورة ناقص)، عكس الـ System Exception." },
+      { id: 17, q: "Try-Catch is used to:", options: ["A. Handle errors gracefully without stopping the whole process", "B. Create variables", "C. Open files", "D. Install packages"], ans: 0, note: "Try-Catch بتعالج الأخطاء بشكل آمن من غير ما توقف العملية كلها." },
+      { id: 18, q: "Good logging in bots should include:", options: ["A. Nothing", "B. Passwords and personal data", "C. Key steps, transaction IDs and errors, without sensitive data", "D. Only success messages"], ans: 2, note: "التسجيل الجيد (Logging) بيشمل الخطوات الأساسية وأرقام المعاملات والأخطاء بدون أي بيانات حساسة." },
+      { id: 19, q: "Simple ROI is calculated as:", options: ["A. (Benefits - Costs) ÷ Costs", "B. Costs x Benefits", "C. Benefits + Costs", "D. Costs Time only"], ans: 0, note: "معادلة العائد على الاستثمار: (المنافع - التكاليف) ÷ التكاليف." },
+      { id: 20, q: "Which is a common barrier to scaling RPA across an organization?", options: ["A. Too many successful pilots", "B. Weak governance and poor change management", "C. Excess documentation only", "D. Bots being too accurate"], ans: 1, note: "ضعف الحوكمة (Governance) وسوء إدارة التغيير من أهم عوائق التوسع في الـ RPA." },
+      { id: 21, q: "What does RPA stand for?", options: ["A) Robotic process Automation", "B) Robot process automation", "C) Robotic practical automation", "D) Robotic Procedure Automation"], ans: 0, note: "RPA = Robotic Process Automation." },
+      { id: 22, q: "Which is the first RPA tool?", options: ["A) IONIC", "B) Snowflake", "C) Blue prism", "D) Apache Spark"], ans: 2, note: "Blue Prism هي أول أداة RPA (أطلقت أول منتج سنة 2003)." },
+      { id: 23, q: "Which of the following options is correct in RPA?", options: ["A) RPA will create unemployement.", "B) Robots execute the RPA processes.", "C) RPA can automate any kind of process.", "D) None of the above"], ans: 1, note: "الروبوتات البرمجية هي اللي بتنفذ عمليات الـ RPA." },
+      { id: 24, q: "What is RPA primarily used for?", options: ["A) Automating business processes", "B) Automating BPO process", "C) Automating banking processes", "D) None of the above"], ans: 1, note: "⚠️ ملحوظة: في البنك الأصلي للسؤال ده الإجابة المعتمدة هي (B) Automating BPO process (أتمتة عمليات التعهيد)، رغم إن (A) صحيحة بشكل عام." },
+      { id: 25, q: "Which of the following is a method to calculate ROI?", options: ["A) Velocity", "B) Quality", "C) Productivity", "D) All of the above"], ans: 3, note: "السرعة والجودة والإنتاجية كلها طرق/عوامل لحساب الـ ROI." },
+      { id: 26, q: "Unclear inputs, Social Context, Task distribution, and Transformation are some of the key attributes which favor ______ RPA.", options: ["A) Assisted", "B) Cognitive", "C) Intellisense", "D) Autonomous"], ans: 0, note: "المدخلات غير الواضحة والسياق الاجتماعي بيفضلوا الـ Assisted RPA." },
+      { id: 27, q: "In RPA process layered approach, ______ factors make up being strong determinants of scalability and reliability.", options: ["A) Abstract", "B) Re-usability", "C) Categorization", "D) Parameterization"], ans: 1, note: "إعادة الاستخدام (Re-usability) هي العامل الأساسي لقابلية التوسع والاعتمادية." },
+      { id: 28, q: "The cost benefit analysis of RPA involves:", options: ["A) ROI", "B) Staff productivity", "C) Process improvement", "D) All of the Above"], ans: 3, note: "تحليل التكلفة والعائد بيشمل الـ ROI وإنتاجية الموظفين وتحسين العمليات." },
+      { id: 29, q: "Which option in Automation Anywhere is used to read entire cells in excel?", options: ["A) Go to cell", "B) Get Multiple cells", "C) Get all cells", "D) All of the Above"], ans: 2, note: "أمر Get all cells بيُستخدم لقراءة كل الخلايا في الإكسيل داخل Automation Anywhere." },
+      { id: 30, q: "What are the benefits of using RPA?", options: ["A) Reduces costs", "B) Improves data quality", "C) Increases productivity", "D) All of the Above"], ans: 3, note: "تقليل التكاليف، تحسين جودة البيانات، وزيادة الإنتاجية كلها من فوائد الـ RPA." },
+      { id: 31, q: "Which of the following is not a step involved in RPA?", options: ["A) Data Cleaning", "B) Preparation of project", "C) Implementation of RPA", "D) Development of business cases"], ans: 0, note: "تنظيف البيانات (Data Cleaning) مش من خطوات تنفيذ مشروع الـ RPA الأساسية." },
+      { id: 32, q: "Who executes RPA processes?", options: ["A) Lead", "B) Bots", "C) Tester", "D) Junior tester"], ans: 1, note: "البوتات (Bots) هي اللي بتنفذ عمليات الـ RPA." },
+      { id: 33, q: "What is the UiPath designer tool?", options: ["A) Robot", "B) Studio", "C) Orchestrator", "D) None of the Above"], ans: 1, note: "UiPath Studio هي أداة التصميم وبناء الـ Workflows." },
+      { id: 34, q: "Is RPA Scalable?", options: ["A) Yes", "B) No", "C) None of the Above", "D) -"], ans: 0, note: "نعم، الـ RPA قابل للتوسع (Scalable) بسهولة." },
+      { id: 35, q: "What is BOT in RPA?", options: ["A) Set of commands used to store data", "B) Set of commands used to implement human decisions", "C) Set of commands used to automate task", "D) Set of commands used to pass data between workflows"], ans: 2, note: "الـ BOT هو مجموعة أوامر بتُستخدم لأتمتة مهمة معينة." },
+      { id: 36, q: "What are variables in RPA?", options: ["A) Variables are used to schedule BOT", "B) Variables are used to record the workflow", "C) Variables are used to pass data between workflows", "D) Variables are named memory location used to hold a value"], ans: 3, note: "المتغيرات هي أماكن مسمّاة في الذاكرة لتخزين قيمة معينة." },
+      { id: 37, q: "What are the components of RPA architecture?", options: ["A) Bot runner", "B) Recorders", "C) Control center", "D) All of the Above"], ans: 3, note: "معمارية الـ RPA بتشمل Bot Runner و Recorders و Control Center." },
+      { id: 38, q: "Sequence of step by step instructions is known as a ______.", options: ["A) Job", "B) Process", "C) Both of the options", "D) None of the above"], ans: 1, note: "تسلسل التعليمات خطوة بخطوة يُعرف بالـ Process." },
+      { id: 39, q: "______ provides open platform for automation.", options: ["A) Blue prism", "B) UiPath", "C) Pega Robotics", "D) Automation Anywhere"], ans: 1, note: "UiPath بتوفر منصة مفتوحة للأتمتة (Open platform for automation)." },
+      { id: 40, q: "What type of Scripts you can Run in RPA?", options: ["A) VB Script", "B) VBA Script", "C) Java Script", "D) All of the Above"], ans: 3, note: "يمكن تشغيل VB Script و VBA Script و JavaScript في الـ RPA." }
+    ];
+
+    const ESSAYS = [
+      {
+        id: 1,
+        q: "Write UiPath Studio User Interface Components (at least 6)?",
+        a: `<ol class="list-decimal pl-5 space-y-1.5">
+              <li><strong class="text-blue-600 dark:text-blue-400">Ribbon Tabs:</strong> Home, Design, Debug.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Designer Panel:</strong> Build workflows visually.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Activities Panel:</strong> Drag &amp; drop actions.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Project Panel:</strong> Files &amp; dependencies.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Properties Panel:</strong> Configure activity settings.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Variables / Output Panels:</strong> Manage data &amp; view logs.</li>
+            </ol>`,
+        blanksTemplate: [
+          "1. ", " (Home, Design, Debug)\n2. ", " (Build workflows visually)\n3. ", " (Drag & drop actions)\n4. ", " (Files & dependencies)\n5. ", " (Configure settings)\n6. ", " (Manage data & logs)"
+        ],
+        blanksAnswers: ["Ribbon Tabs", "Designer Panel", "Activities Panel", "Project Panel", "Properties Panel", "Variables / Output Panels"],
+        keywords: [
+          { label: "Ribbon Tabs", keys: ["ribbon"] },
+          { label: "Designer Panel", keys: ["designer"] },
+          { label: "Activities Panel", keys: ["activit"] },
+          { label: "Project Panel", keys: ["project"] },
+          { label: "Properties Panel", keys: ["propert"] },
+          { label: "Variables / Output", keys: ["variable", "output"] }
+        ]
+      },
+      {
+        id: 2,
+        q: "Define Control-flow structures, list its types, and compare them (Mechanism & Business Automation Role)?",
+        a: `<p class="mb-2.5"><strong class="text-blue-600 dark:text-blue-400">Definition:</strong> Rules that control the execution order of instructions in a workflow.</p>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs sm:text-sm border-collapse border border-slate-300 dark:border-slate-700 rounded-lg overflow-hidden">
+                <thead>
+                  <tr class="bg-blue-600/15 dark:bg-blue-500/20">
+                    <th class="border border-slate-300 dark:border-slate-700 p-2 text-left font-bold">Type</th>
+                    <th class="border border-slate-300 dark:border-slate-700 p-2 text-left font-bold">Mechanism</th>
+                    <th class="border border-slate-300 dark:border-slate-700 p-2 text-left font-bold">Business Role</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2 font-bold">Sequence</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Linear step-by-step order.</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Standard routine tasks.</td>
+                  </tr>
+                  <tr class="bg-slate-100/60 dark:bg-slate-800/40">
+                    <td class="border border-slate-300 dark:border-slate-700 p-2 font-bold">Selection</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">If/Else, Switch conditions.</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Business rules &amp; routing.</td>
+                  </tr>
+                  <tr>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2 font-bold">Iteration</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Loops (For Each, While).</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Process bulk data (e.g., Excel).</td>
+                  </tr>
+                  <tr class="bg-slate-100/60 dark:bg-slate-800/40">
+                    <td class="border border-slate-300 dark:border-slate-700 p-2 font-bold">Exception Handling</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Try-Catch-Finally.</td>
+                    <td class="border border-slate-300 dark:border-slate-700 p-2">Handle errors safely.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>`,
+        blanksTemplate: [
+          "1. ", " → Linear step-by-step order.\n2. ", " → If/Else, Switch conditions.\n3. ", " → Loops (For Each, While).\n4. ", " → Try-Catch-Finally."
+        ],
+        blanksAnswers: ["Sequence", "Selection", "Iteration", "Exception Handling"],
+        keywords: [
+          { label: "Execution Order", keys: ["execution", "order"] },
+          { label: "Sequence (Linear)", keys: ["sequence", "linear"] },
+          { label: "Selection (If/Else, Switch)", keys: ["selection", "branch", "if", "switch"] },
+          { label: "Iteration (Loops)", keys: ["iteration", "loop", "for each", "while"] },
+          { label: "Exception Handling (Try-Catch)", keys: ["exception", "try", "catch"] }
+        ]
+      },
+      {
+        id: 3,
+        q: "Explain how to measure ROI and success of RPA projects.",
+        a: `<ul class="list-disc pl-5 space-y-1.5">
+              <li><strong class="text-blue-600 dark:text-blue-400">Formula:</strong> <code class="px-1.5 py-0.5 rounded bg-slate-200 dark:bg-slate-800 font-mono text-xs">ROI = (Benefits - Costs) / Costs</code></li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Costs:</strong> Licenses, development, maintenance.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Benefits:</strong> Time saved, fewer errors, compliance.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Steps:</strong> Baseline &rarr; TCO &rarr; Quantify benefits &rarr; Calculate ROI.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Metrics:</strong> Productivity, accuracy, uptime, compliance.</li>
+            </ul>`,
+        blanksTemplate: [
+          "Formula: ROI = (", " - ", ") / Costs.\nSteps: ", " → ", " → Quantify benefits → Calculate ROI.\nMetrics: ", ", accuracy, uptime, compliance."
+        ],
+        blanksAnswers: ["Benefits", "Costs", "Baseline", "TCO", "Productivity"],
+        keywords: [
+          { label: "Formula: (Benefits - Costs) / Costs", keys: ["benefits", "formula"] },
+          { label: "Costs (Licenses / Maintenance)", keys: ["cost", "license", "maintenance"] },
+          { label: "Baseline", keys: ["baseline"] },
+          { label: "TCO", keys: ["tco", "total cost"] },
+          { label: "Metrics (Productivity / Accuracy / Uptime)", keys: ["productivity", "accuracy", "uptime", "compliance"] }
+        ]
+      },
+      {
+        id: 4,
+        q: "List RPA Tools based on the 3 categories:",
+        a: `<ol class="list-decimal pl-5 space-y-1.5">
+              <li><strong class="text-blue-600 dark:text-blue-400">Enterprise:</strong> UiPath, Automation Anywhere, Blue Prism.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Low-Code:</strong> Power Automate, Appian, Pega.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Open-Source:</strong> Robot Framework, TagUI, OpenRPA.</li>
+            </ol>`,
+        blanksTemplate: [
+          "1. Enterprise: ", ", Automation Anywhere, ", ".\n2. Low-Code: ", ", Appian, Pega.\n3. Open-Source: ", ", TagUI, OpenRPA."
+        ],
+        blanksAnswers: ["UiPath", "Blue Prism", "Power Automate", "Robot Framework"],
+        keywords: [
+          { label: "UiPath", keys: ["uipath"] },
+          { label: "Automation Anywhere", keys: ["automation anywhere"] },
+          { label: "Blue Prism", keys: ["blue prism", "blueprism"] },
+          { label: "Power Automate / Appian / Pega", keys: ["power automate", "appian", "pega"] },
+          { label: "Robot Framework / TagUI / OpenRPA", keys: ["robot framework", "tagui", "openrpa"] }
+        ]
+      },
+      {
+        id: 5,
+        q: "Discuss the benefits and limitations of RPA for organizations.",
+        a: `<ul class="list-disc pl-5 space-y-1.5">
+              <li><strong class="text-emerald-600 dark:text-emerald-400">Benefits:</strong> 24/7 speed, fewer errors, non-invasive integration, frees staff time.</li>
+              <li><strong class="text-rose-600 dark:text-rose-400">Limitations:</strong> Breaks on UI changes, poor with unstructured data, hidden maintenance costs, security risks.</li>
+            </ul>`,
+        blanksTemplate: [
+          "Benefits: ", " speed, fewer errors, ", " integration, frees staff time.\nLimitations: Breaks on ", " changes, poor with ", " data, hidden maintenance costs, ", " risks."
+        ],
+        blanksAnswers: ["24/7", "non-invasive", "UI", "unstructured", "security"],
+        keywords: [
+          { label: "24/7 Speed", keys: ["24/7", "speed"] },
+          { label: "Fewer Errors", keys: ["error", "accuracy"] },
+          { label: "Non-invasive Integration", keys: ["non-invasive", "non invasive", "integration"] },
+          { label: "UI Changes", keys: ["ui", "interface"] },
+          { label: "Unstructured Data", keys: ["unstructured", "ambiguity"] },
+          { label: "Maintenance / Security", keys: ["maintenance", "security"] }
+        ]
+      },
+      {
+        id: 6,
+        q: "What is the Robotic Process Automation (RPA) lifecycle?",
+        a: `<p class="font-bold text-blue-600 dark:text-blue-400 mb-1.5">6 Main Stages:</p>
+            <ol class="list-decimal pl-5 space-y-1">
+              <li><strong>Discover</strong></li>
+              <li><strong>Design</strong></li>
+              <li><strong>Develop</strong></li>
+              <li><strong>Test</strong></li>
+              <li><strong>Deploy</strong></li>
+              <li><strong>Operate, Maintain &amp; Optimize</strong></li>
+            </ol>`,
+        blanksTemplate: [
+          "1. ", " → 2. ", " → 3. ", " → 4. ", " → 5. ", " → 6. ", ""
+        ],
+        blanksAnswers: ["Discover", "Design", "Develop", "Test", "Deploy", "Operate, Maintain & Optimize"],
+        keywords: [
+          { label: "Discover", keys: ["discover"] },
+          { label: "Design", keys: ["design"] },
+          { label: "Develop", keys: ["develop"] },
+          { label: "Test", keys: ["test"] },
+          { label: "Deploy", keys: ["deploy"] },
+          { label: "Operate / Maintain / Optimize", keys: ["operate", "maintain", "optimize"] }
+        ]
+      },
+      {
+        id: 7,
+        q: "List types of RPA projects based on how much human involvement they require?",
+        a: `<ol class="list-decimal pl-5 space-y-1.5">
+              <li><strong class="text-blue-600 dark:text-blue-400">Unattended (Back-Office):</strong> Runs automatically on servers without humans <em>(e.g., Invoice/Payroll processing)</em>.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Attended (Front-Office):</strong> Digital assistant triggered by an employee <em>(e.g., Call center assistance)</em>.</li>
+              <li><strong class="text-blue-600 dark:text-blue-400">Hybrid (Human-in-the-Loop):</strong> Unattended does bulk work + human handles exceptions <em>(e.g., Loan approval)</em>.</li>
+            </ol>`,
+        blanksTemplate: [
+          "1. ", " (Back-Office: runs on servers without humans)\n2. ", " (Front-Office: digital assistant triggered by employee)\n3. ", " (Human-in-the-Loop: bulk work + human exceptions)"
+        ],
+        blanksAnswers: ["Unattended", "Attended", "Hybrid"],
+        keywords: [
+          { label: "Unattended (Back-Office)", keys: ["unattended", "back-office", "back office"] },
+          { label: "Attended (Front-Office)", keys: ["attended", "front-office", "front office"] },
+          { label: "Hybrid (Human-in-the-Loop)", keys: ["hybrid", "human-in-the-loop", "human in the loop"] }
+        ]
+      }
+    ];
+
+    // =========================================================================
+    // 2. STATE MANAGEMENT & LOCAL STORAGE
+    // =========================================================================
+    const STORAGE_KEYS = {
+      theme: 'hitu_rpa_theme',
+      favs: 'hitu_rpa_favs',
+      mistakes: 'hitu_rpa_mistakes',
+      solved: 'hitu_rpa_solved',
+      essay: 'hitu_rpa_essay',
+      autoAdvance: 'hitu_rpa_auto_advance'
+    };
+
+    let soundOn = true;
+    let autoAdvance = loadJSON(STORAGE_KEYS.autoAdvance, false);
+    let autoAdvanceTimeout = null;
+    let favs = loadJSON(STORAGE_KEYS.favs, []);
+    let savedMistakes = loadJSON(STORAGE_KEYS.mistakes, []);
+    let solvedIds = loadJSON(STORAGE_KEYS.solved, []);
+    let essayStatus = loadJSON(STORAGE_KEYS.essay, {});
+    let essayFilterRev = false;
+    let essayMode = 'cards'; // 'cards' | 'blanks' | 'recite'
+    let blanksState = {};    // { [essayId]: { pool: [{text, used}], slots: [poolIdx|null], checked: bool } }
+    let reciteState = {};    // { [essayId]: { text: string, result: { pct, matched, missed } | null } }
+
+    // Active Quiz Session State
+    let quizList = [];
+    let currentIdx = 0;
+    let answers = {};
+    let currentStreak = 0;
+    let maxStreak = 0;
+    let timerSec = 0;
+    let timerInt = null;
+    let lastResultText = '';
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch (e) {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, val) {
+      try {
+        localStorage.setItem(key, JSON.stringify(val));
+      } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. THEME, SOUND EFFECTS (WEB AUDIO API) & TOAST NOTIFICATIONS
+    // =========================================================================
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      try {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (AudioContextClass) audioCtx = new AudioContextClass();
+        }
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+        return audioCtx;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function playTone(freq, duration, type = 'sine', volume = 0.1, delay = 0) {
+      if (!soundOn) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+        gain.gain.setValueAtTime(volume, ctx.currentTime + delay);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(ctx.currentTime + delay);
+        osc.stop(ctx.currentTime + delay + duration);
+      } catch (e) {}
+    }
+
+    function playSound(isCorrect) {
+      if (isCorrect) {
+        playTone(587.33, 0.14, 'sine', 0.11, 0);
+        playTone(880.0, 0.22, 'sine', 0.11, 0.08);
+      } else {
+        playTone(220, 0.16, 'triangle', 0.11, 0);
+        playTone(175, 0.24, 'triangle', 0.11, 0.1);
+      }
+    }
+
+    function playCelebrationSound() {
+      const notes = [523.25, 659.25, 783.99, 1046.5];
+      notes.forEach((n, i) => playTone(n, 0.25, 'sine', 0.12, i * 0.09));
+    }
+
+    function initTheme() {
+      const saved = loadJSON(STORAGE_KEYS.theme, null);
+      const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const isDark = saved !== null ? saved === 'dark' : prefersDark;
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
+    }
+
+    document.getElementById('theme-btn').onclick = () => {
+      const isDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', isDark);
+      document.getElementById('theme-btn').textContent = isDark ? '☀️' : '🌙';
+      saveJSON(STORAGE_KEYS.theme, isDark ? 'dark' : 'light');
+    };
+
+    document.getElementById('sound-btn').onclick = () => {
+      soundOn = !soundOn;
+      document.getElementById('sound-btn').textContent = soundOn ? '🔊' : '🔇';
+      if (soundOn) playSound(true);
+      showToast(soundOn ? 'تم تفعيل المؤثرات الصوتية 🔊' : 'تم كتم الصوت 🔇', 'info');
+    };
+
+    function showToast(msg, type = 'info') {
+      const container = document.getElementById('toast-container');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        warn: 'bg-amber-500 text-white',
+        danger: 'bg-rose-600 text-white',
+        info: 'bg-slate-900 dark:bg-blue-600 text-white'
+      };
+      const el = document.createElement('div');
+      el.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg text-xs sm:text-sm font-bold text-center transition-all duration-300`;
+      el.textContent = msg;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(8px)';
+        setTimeout(() => el.remove(), 300);
+      }, 2400);
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION, DASHBOARD STATS & FAVORITES
+    // =========================================================================
+    function updateHomeStats() {
+      document.getElementById('stat-total').textContent = MCQS.length + ESSAYS.length;
+      document.getElementById('stat-solved').textContent = solvedIds.length;
+      document.getElementById('stat-mistakes').textContent = savedMistakes.length;
+      document.getElementById('stat-favs').textContent = favs.length;
+      document.getElementById('pill-mistakes').textContent = `${savedMistakes.length} أخطاء`;
+      document.getElementById('pill-favs').textContent = `${favs.length} مفضلة`;
+    }
+
+    function showOnly(viewId) {
+      ['view-home', 'view-quiz', 'view-result', 'view-essay', 'view-review', 'view-favs'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('hidden', id !== viewId);
+      });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function goHome() {
+      clearInterval(timerInt);
+      clearTimeout(autoAdvanceTimeout);
+      updateHomeStats();
+      showOnly('view-home');
+    }
+
+    function openView(name) {
+      clearInterval(timerInt);
+      clearTimeout(autoAdvanceTimeout);
+      showOnly('view-' + name);
+      if (name === 'essay') renderEssays();
+      if (name === 'review') renderReview();
+      if (name === 'favs') renderFavs();
+    }
+
+    function toggleFav(key) {
+      const idx = favs.indexOf(key);
+      if (idx >= 0) {
+        favs.splice(idx, 1);
+        showToast('تمت الإزالة من المفضلة', 'info');
+      } else {
+        favs.push(key);
+        showToast('تم الحفظ في المفضلة ⭐', 'success');
+      }
+      saveJSON(STORAGE_KEYS.favs, favs);
+      updateHomeStats();
+      if (!document.getElementById('view-quiz').classList.contains('hidden')) renderQuizQuestion();
+      if (!document.getElementById('view-essay').classList.contains('hidden')) renderEssays();
+      if (!document.getElementById('view-review').classList.contains('hidden')) renderReview();
+      if (!document.getElementById('view-favs').classList.contains('hidden')) renderFavs();
+    }
+
+    // =========================================================================
+    // 5. MCQ QUIZ ENGINE, AUTO-ADVANCE & RESULT SCREEN
+    // =========================================================================
+    function updateAutoAdvanceBtn() {
+      const btn = document.getElementById('auto-advance-btn');
+      if (!btn) return;
+      if (autoAdvance) {
+        btn.className = 'px-3 py-2 rounded-xl border-2 border-emerald-500 bg-emerald-50 dark:bg-emerald-900/30 text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm transition active:scale-95';
+        btn.textContent = 'تلقائي: مفعّل ⚡';
+      } else {
+        btn.className = 'px-3 py-2 rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 font-bold text-xs sm:text-sm transition active:scale-95';
+        btn.textContent = 'انتقال تلقائي ⚡';
+      }
+    }
+
+    function toggleAutoAdvance() {
+      autoAdvance = !autoAdvance;
+      saveJSON(STORAGE_KEYS.autoAdvance, autoAdvance);
+      updateAutoAdvanceBtn();
+      showToast(autoAdvance ? 'تم تفعيل الانتقال التلقائي ⚡' : 'تم إيقاف الانتقال التلقائي', 'info');
+    }
+
+    function toggleNavDrawer() {
+      document.getElementById('nav-drawer').classList.toggle('hidden');
+    }
+
+    function formatTimer(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function openQuiz(mode) {
+      if (mode === 'ordered') {
+        quizList = [...MCQS];
+      } else if (mode === 'exam') {
+        quizList = shuffleArray(MCQS);
+      } else if (mode === 'mistakes') {
+        quizList = MCQS.filter(m => savedMistakes.includes(m.id));
+        if (!quizList.length) {
+          showToast('لا توجد أخطاء مسجلة حالياً! عاش يا بطل 🎉', 'success');
+          return;
+        }
+      }
+
+      currentIdx = 0;
+      answers = {};
+      currentStreak = 0;
+      maxStreak = 0;
+      timerSec = 0;
+      clearInterval(timerInt);
+      clearTimeout(autoAdvanceTimeout);
+
+      document.getElementById('timer-box').textContent = '⏱️ 00:00';
+      timerInt = setInterval(() => {
+        timerSec++;
+        document.getElementById('timer-box').textContent = `⏱️ ${formatTimer(timerSec)}`;
+      }, 1000);
+
+      document.getElementById('q-total').textContent = quizList.length;
+      document.getElementById('nav-drawer').classList.add('hidden');
+      showOnly('view-quiz');
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      const item = quizList[currentIdx];
+      const chosen = answers[item.id];
+      const isFav = favs.includes('m_' + item.id);
+
+      let ok = 0, bad = 0;
+      quizList.forEach(q => {
+        if (answers[q.id] !== undefined) {
+          if (answers[q.id] === q.ans) ok++;
+          else bad++;
+        }
+      });
+
+      document.getElementById('q-idx').textContent = currentIdx + 1;
+      document.getElementById('score-ok').textContent = ok;
+      document.getElementById('score-bad').textContent = bad;
+      document.getElementById('streak-val').textContent = currentStreak;
+      document.getElementById('prog-fill').style.width = `${Math.round(((currentIdx + 1) / quizList.length) * 100)}%`;
+
+      document.getElementById('nav-grid').innerHTML = quizList.map((q, i) => {
+        let cls = 'h-9 rounded-xl border-2 font-extrabold text-xs transition ';
+        if (answers[q.id] !== undefined) {
+          cls += answers[q.id] === q.ans
+            ? 'bg-emerald-600 text-white border-emerald-600'
+            : 'bg-rose-600 text-white border-rose-600';
+        } else {
+          cls += 'bg-slate-100 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200';
+        }
+        if (i === currentIdx) cls += ' ring-2 ring-blue-500 ring-offset-1 dark:ring-offset-slate-900';
+        return `<button onclick="jumpTo(${i})" class="${cls}">${i + 1}</button>`;
+      }).join('');
+
+      const optsHtml = item.options.map((opt, idx) => {
+        let cls = 'w-full text-left font-inter text-sm sm:text-base font-semibold p-4 rounded-xl border-2 transition ';
+        if (chosen !== undefined) {
+          if (idx === item.ans) {
+            cls += 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-500 text-emerald-900 dark:text-emerald-200 font-bold';
+          } else if (idx === chosen) {
+            cls += 'bg-rose-50 dark:bg-rose-950/40 border-rose-500 text-rose-900 dark:text-rose-200';
+          } else {
+            cls += 'bg-slate-50 dark:bg-slate-800/40 border-slate-200 dark:border-slate-800 text-slate-400 dark:text-slate-500 opacity-75';
+          }
+        } else {
+          cls += 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 hover:border-blue-500 hover:bg-blue-50/40 dark:hover:bg-blue-950/30 cursor-pointer active:scale-[0.99]';
+        }
+        return `<button dir="ltr" ${chosen !== undefined ? 'disabled' : ''} onclick="selectOpt(${item.id}, ${idx})" class="${cls}">${opt}</button>`;
+      }).join('');
+
+      let noteHtml = '';
+      if (chosen !== undefined && item.note) {
+        const isWarn = item.note.includes('⚠️');
+        const noteCls = isWarn
+          ? 'bg-amber-50 dark:bg-amber-950/40 border-r-4 border-amber-500 text-amber-900 dark:text-amber-200'
+          : 'bg-blue-50 dark:bg-blue-950/40 border-r-4 border-blue-500 text-slate-700 dark:text-slate-300';
+        noteHtml = `<div class="mt-4 p-3.5 rounded-xl text-xs sm:text-sm font-semibold leading-relaxed ${noteCls}">${item.note}</div>`;
+      }
+
+      document.getElementById('q-card').innerHTML = `
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <span class="px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-extrabold">سؤال #${item.id}</span>
+          <button onclick="toggleFav('m_${item.id}')" class="text-2xl transition ${isFav ? 'opacity-100 scale-110' : 'opacity-35 hover:opacity-75'}">⭐</button>
+        </div>
+        <div dir="ltr" class="font-inter text-base sm:text-lg font-bold leading-relaxed mb-5 text-left">${item.q}</div>
+        <div class="space-y-2.5">${optsHtml}</div>
+        ${noteHtml}
+      `;
+
+      document.getElementById('prev-btn').disabled = currentIdx === 0;
+      document.getElementById('next-btn').textContent = currentIdx === quizList.length - 1 ? 'إنهاء وعرض النتيجة 🏁' : 'التالي ➡️';
+    }
+
+    function jumpTo(i) {
+      clearTimeout(autoAdvanceTimeout);
+      currentIdx = i;
+      renderQuizQuestion();
+    }
+
+    function selectOpt(id, idx) {
+      const item = quizList.find(x => x.id === id);
+      if (!item || answers[id] !== undefined) return;
+      answers[id] = idx;
+      const isOk = idx === item.ans;
+
+      if (!solvedIds.includes(id)) {
+        solvedIds.push(id);
+        saveJSON(STORAGE_KEYS.solved, solvedIds);
+      }
+
+      if (isOk) {
+        currentStreak++;
+        if (currentStreak > maxStreak) maxStreak = currentStreak;
+        savedMistakes = savedMistakes.filter(x => x !== id);
+        if (currentStreak > 0 && currentStreak % 5 === 0) {
+          playCelebrationSound();
+          showToast(`🔥 سلسلة رائعة! ${currentStreak} إجابات صحيحة متتالية!`, 'success');
+        } else {
+          playSound(true);
+        }
+        const badge = document.getElementById('streak-badge');
+        badge.classList.add('scale-110');
+        setTimeout(() => badge.classList.remove('scale-110'), 220);
+      } else {
+        currentStreak = 0;
+        if (!savedMistakes.includes(id)) savedMistakes.push(id);
+        playSound(false);
+      }
+
+      saveJSON(STORAGE_KEYS.mistakes, savedMistakes);
+      renderQuizQuestion();
+
+      if (autoAdvance) {
+        const snapIdx = currentIdx;
+        clearTimeout(autoAdvanceTimeout);
+        autoAdvanceTimeout = setTimeout(() => {
+          if (currentIdx === snapIdx && !document.getElementById('view-quiz').classList.contains('hidden')) {
+            navQuiz(1);
+          }
+        }, 1300);
+      }
+    }
+
+    function navQuiz(dir) {
+      clearTimeout(autoAdvanceTimeout);
+      if (dir === 1 && currentIdx === quizList.length - 1) {
+        finishQuiz();
+        return;
+      }
+      currentIdx = Math.max(0, Math.min(quizList.length - 1, currentIdx + dir));
+      renderQuizQuestion();
+    }
+
+    function finishQuiz() {
+      clearInterval(timerInt);
+      clearTimeout(autoAdvanceTimeout);
+      let ok = 0;
+      quizList.forEach(q => {
+        if (answers[q.id] === q.ans) ok++;
+      });
+
+      const pct = Math.round((ok / quizList.length) * 100);
+      const timeStr = formatTimer(timerSec);
+
+      document.getElementById('res-emoji').textContent = pct >= 85 ? '🏆' : (pct >= 60 ? '👏' : '💪');
+      document.getElementById('res-title').textContent = `نتيجتك: ${ok} من ${quizList.length} (${pct}%)`;
+      document.getElementById('res-sub').textContent = pct >= 85
+        ? 'ممتاز يا بطل! جاهز تقفّل مادة Smart Robotics 🔥'
+        : 'عاش! راجع أخطاءك وجرب تاني عشان تثبّت كل المعلومات.';
+      document.getElementById('res-time').textContent = timeStr;
+      document.getElementById('res-streak').textContent = maxStreak;
+
+      lastResultText = `🤖 نتيجتي في اختبار Smart Robotics (RPA): ${ok}/${quizList.length} (${pct}%) | الوقت: ${timeStr} | أعلى سلسلة: ${maxStreak} 🔥`;
+
+      const retryBtn = document.getElementById('retry-wrong-btn');
+      if (savedMistakes.length > 0) {
+        retryBtn.classList.remove('hidden');
+        retryBtn.textContent = `🔁 راجع أخطاءك فقط (${savedMistakes.length})`;
+      } else {
+        retryBtn.classList.add('hidden');
+      }
+
+      showOnly('view-result');
+      if (pct >= 70) {
+        playCelebrationSound();
+        launchConfetti();
+      }
+    }
+
+    function copyResult() {
+      const tempArea = document.createElement('textarea');
+      tempArea.value = lastResultText;
+      tempArea.style.position = 'fixed';
+      tempArea.style.opacity = '0';
+      document.body.appendChild(tempArea);
+      tempArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('تم نسخ النتيجة بنجاح 📋', 'success');
+      } catch (e) {
+        showToast('تعذر النسخ التلقائي', 'warn');
+      }
+      document.body.removeChild(tempArea);
+    }
+
+    // =========================================================================
+    // 6. ESSAY INTERACTIVE MODES (CARDS, FILL-IN-BLANKS, SMART RECITATION)
+    // =========================================================================
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function setEssayMode(mode) {
+      essayMode = mode;
+      renderEssays();
+    }
+
+    function updateEssayModeButtons() {
+      const modes = ['cards', 'blanks', 'recite'];
+      modes.forEach(m => {
+        const btn = document.getElementById('emode-' + m);
+        if (!btn) return;
+        if (essayMode === m) {
+          btn.className = 'py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm bg-blue-600 text-white shadow-sm transition';
+        } else {
+          btn.className = 'py-2.5 px-2 rounded-xl font-extrabold text-xs sm:text-sm bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition';
+        }
+      });
+    }
+
+    function ensureBlanksState(e) {
+      if (!blanksState[e.id]) {
+        blanksState[e.id] = {
+          pool: shuffleArray(e.blanksAnswers).map(text => ({ text, used: false })),
+          slots: Array(e.blanksAnswers.length).fill(null),
+          checked: false
+        };
+      }
+      return blanksState[e.id];
+    }
+
+    function pickBlankWord(essayId, poolIdx) {
+      const e = ESSAYS.find(x => x.id === essayId);
+      const st = ensureBlanksState(e);
+      if (st.pool[poolIdx].used) return;
+      const emptyIdx = st.slots.indexOf(null);
+      if (emptyIdx === -1) return;
+      st.slots[emptyIdx] = poolIdx;
+      st.pool[poolIdx].used = true;
+      st.checked = false;
+      renderEssays();
+    }
+
+    function clearBlankSlot(essayId, slotIdx) {
+      const e = ESSAYS.find(x => x.id === essayId);
+      const st = ensureBlanksState(e);
+      const poolIdx = st.slots[slotIdx];
+      if (poolIdx === null) return;
+      st.pool[poolIdx].used = false;
+      st.slots[slotIdx] = null;
+      st.checked = false;
+      renderEssays();
+    }
+
+    function checkBlanks(essayId) {
+      const e = ESSAYS.find(x => x.id === essayId);
+      const st = ensureBlanksState(e);
+      if (st.slots.includes(null)) {
+        showToast('أكمل جميع الفراغات أولاً قبل التحقق 🧩', 'warn');
+        return;
+      }
+      st.checked = true;
+      let correctCount = 0;
+      st.slots.forEach((pIdx, i) => {
+        if (st.pool[pIdx].text === e.blanksAnswers[i]) correctCount++;
+      });
+      if (correctCount === e.blanksAnswers.length) {
+        playCelebrationSound();
+        essayStatus[essayId] = 'ok';
+        saveJSON(STORAGE_KEYS.essay, essayStatus);
+        showToast('ممتاز! أكملت كل الفراغات بشكل صحيح 🎉', 'success');
+      } else {
+        playSound(false);
+        showToast(`أحسنت! جبت ${correctCount} من ${e.blanksAnswers.length} — راجع الفراغات الحمراء`, 'warn');
+      }
+      renderEssays();
+    }
+
+    function resetBlanks(essayId) {
+      delete blanksState[essayId];
+      renderEssays();
+    }
+
+    function checkRecitation(essayId) {
+      const e = ESSAYS.find(x => x.id === essayId);
+      const inputEl = document.getElementById('recite-input-' + essayId);
+      const rawText = inputEl ? inputEl.value : '';
+      const norm = rawText.toLowerCase().replace(/[^a-z0-9/\s-]/g, ' ');
+
+      if (!rawText.trim()) {
+        showToast('اكتب الكلمات المفتاحية اللي فاكرها الأول ✍️', 'warn');
+        return;
+      }
+
+      const matched = [];
+      const missed = [];
+      e.keywords.forEach(kw => {
+        const hit = kw.keys.some(k => norm.includes(k));
+        if (hit) matched.push(kw.label);
+        else missed.push(kw.label);
+      });
+
+      const pct = Math.round((matched.length / e.keywords.length) * 100);
+      reciteState[essayId] = { text: rawText, result: { pct, matched, missed } };
+
+      if (pct >= 80) {
+        playCelebrationSound();
+        essayStatus[essayId] = 'ok';
+        saveJSON(STORAGE_KEYS.essay, essayStatus);
+        showToast(`عاش يا بطل! نسبة حفظك ${pct}% 🔥`, 'success');
+      } else {
+        playSound(false);
+        showToast(`نسبة حفظك ${pct}% — راجع النقط الناقصة وجرب تاني 💪`, 'warn');
+      }
+      renderEssays();
+    }
+
+    function clearRecitation(essayId) {
+      delete reciteState[essayId];
+      renderEssays();
+    }
+
+    function setEssayStatus(id, status) {
+      essayStatus[id] = status;
+      saveJSON(STORAGE_KEYS.essay, essayStatus);
+      renderEssays();
+    }
+
+    function toggleEssayFilter() {
+      essayFilterRev = !essayFilterRev;
+      document.getElementById('essay-filter-btn').textContent = essayFilterRev ? 'عرض الكل' : 'فلتر المراجعة 🔁';
+      renderEssays();
+    }
+
+    function renderEssays() {
+      updateEssayModeButtons();
+
+      let okC = 0, revC = 0;
+      ESSAYS.forEach(e => {
+        if (essayStatus[e.id] === 'ok') okC++;
+        if (essayStatus[e.id] === 'rev') revC++;
+      });
+      document.getElementById('essay-ok').textContent = okC;
+      document.getElementById('essay-rev').textContent = revC;
+
+      const list = essayFilterRev ? ESSAYS.filter(e => essayStatus[e.id] === 'rev') : ESSAYS;
+      const container = document.getElementById('essay-list');
+
+      if (!list.length) {
+        container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm font-bold text-slate-500">لا توجد أسئلة مقالي محددة للمراجعة حالياً 🎉</div>`;
+        return;
+      }
+
+      container.innerHTML = list.map(e => {
+        const isFav = favs.includes('e_' + e.id);
+        const st = essayStatus[e.id];
+        const statusPill = st === 'ok'
+          ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300">حفظتها ✅</span>'
+          : (st === 'rev' ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300">أراجعها تاني 🔁</span>' : '');
+
+        const headerHtml = `
+          <div class="flex items-center justify-between gap-2 mb-3">
+            <div class="flex items-center gap-2">
+              <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">مقالي #${e.id}</span>
+              ${statusPill}
+            </div>
+            <button onclick="toggleFav('e_${e.id}')" class="text-2xl transition ${isFav ? 'opacity-100 scale-110' : 'opacity-35 hover:opacity-75'}">⭐</button>
+          </div>
+          <div dir="ltr" class="font-inter text-base font-bold leading-relaxed mb-4 text-left">${e.q}</div>
+        `;
+
+        // MODE 1: FLASHCARDS
+        if (essayMode === 'cards') {
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+              ${headerHtml}
+              <button onclick="document.getElementById('essay-ans-${e.id}').classList.toggle('hidden')" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition">
+                👁️ إظهار / إخفاء الإجابة النموذجية
+              </button>
+              <div id="essay-ans-${e.id}" class="hidden mt-4 space-y-3">
+                <div dir="ltr" class="font-inter text-sm leading-relaxed p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left">
+                  ${e.a}
+                </div>
+                <div class="flex flex-wrap gap-2.5">
+                  <button onclick="setEssayStatus(${e.id}, 'ok')" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition">حفظتها ✅</button>
+                  <button onclick="setEssayStatus(${e.id}, 'rev')" class="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm transition">أراجعها تاني 🔁</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }
+
+        // MODE 2: TAP-TO-FILL BLANKS
+        if (essayMode === 'blanks') {
+          const bSt = ensureBlanksState(e);
+          let sentenceHtml = '';
+          e.blanksTemplate.forEach((part, i) => {
+            sentenceHtml += part.replace(/\n/g, '<br>');
+            if (i < e.blanksAnswers.length) {
+              const pIdx = bSt.slots[i];
+              if (pIdx === null) {
+                sentenceHtml += `<span class="inline-block min-w-[90px] text-center mx-1 my-1 px-2.5 py-0.5 rounded-lg border-2 border-dashed border-blue-400 dark:border-blue-500 bg-blue-50/60 dark:bg-blue-950/40 text-blue-500 text-xs font-bold">_____</span>`;
+              } else {
+                const word = bSt.pool[pIdx].text;
+                let slotCls = 'bg-blue-600 text-white border-blue-600';
+                if (bSt.checked) {
+                  slotCls = word === e.blanksAnswers[i]
+                    ? 'bg-emerald-600 text-white border-emerald-600'
+                    : 'bg-rose-600 text-white border-rose-600';
+                }
+                sentenceHtml += `<button onclick="clearBlankSlot(${e.id}, ${i})" title="اضغط للإزالة" class="inline-block mx-1 my-1 px-2.5 py-0.5 rounded-lg border-2 ${slotCls} text-xs sm:text-sm font-bold transition active:scale-95">${word}</button>`;
+              }
+            }
+          });
+
+          const chipsHtml = bSt.pool.map((item, pIdx) => {
+            if (item.used) {
+              return `<span class="px-3 py-1.5 rounded-xl bg-slate-200 dark:bg-slate-800 text-slate-400 dark:text-slate-600 text-xs sm:text-sm font-bold line-through select-none">${item.text}</span>`;
+            }
+            return `<button onclick="pickBlankWord(${e.id}, ${pIdx})" class="px-3 py-1.5 rounded-xl bg-white dark:bg-slate-800 border-2 border-slate-300 dark:border-slate-600 hover:border-blue-500 text-slate-800 dark:text-slate-100 text-xs sm:text-sm font-bold shadow-sm transition active:scale-95">${item.text}</button>`;
+          }).join('');
+
+          return `
+            <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-4">
+              ${headerHtml}
+              <div dir="ltr" class="font-inter text-sm leading-loose p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left">
+                ${sentenceHtml}
+              </div>
+              <div class="space-y-2">
+                <div class="text-xs font-extrabold text-slate-500 dark:text-slate-400">اضغط على الكلمات بالترتيب لإكمال الفراغات (واضغط على أي فراغ لمسحه):</div>
+                <div dir="ltr" class="font-inter flex flex-wrap gap-2">${chipsHtml}</div>
+              </div>
+              <div class="flex flex-wrap gap-2.5 pt-1">
+                <button onclick="checkBlanks(${e.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm transition">✅ تحقق من الإجابة</button>
+                <button onclick="resetBlanks(${e.id})" class="py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">🔄 إعادة</button>
+                <button onclick="document.getElementById('blanks-sol-${e.id}').classList.toggle('hidden')" class="py-2.5 px-4 rounded-xl bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 font-bold text-xs sm:text-sm transition">👁️ الحل</button>
+              </div>
+              <div id="blanks-sol-${e.id}" dir="ltr" class="hidden font-inter text-sm leading-relaxed p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-left">
+                ${e.a}
+              </div>
+            </div>
+          `;
+        }
+
+        // MODE 3: SMART KEYWORD RECITATION
+        const rSt = reciteState[e.id] || { text: '', result: null };
+        let resHtml = '';
+        if (rSt.result) {
+          const { pct, matched, missed } = rSt.result;
+          const pctCls = pct >= 80 ? 'text-emerald-600 dark:text-emerald-400' : (pct >= 50 ? 'text-amber-600 dark:text-amber-400' : 'text-rose-600 dark:text-rose-400');
+          resHtml = `
+            <div class="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs sm:text-sm font-extrabold">نسبة الحفظ (الكلمات المفتاحية):</span>
+                <span class="text-lg font-black ${pctCls}">${pct}% (${matched.length}/${e.keywords.length})</span>
+              </div>
+              ${matched.length ? `
+                <div>
+                  <div class="text-xs font-bold text-emerald-600 dark:text-emerald-400 mb-1.5">✅ نقط جبتها صح:</div>
+                  <div dir="ltr" class="font-inter flex flex-wrap gap-1.5">
+                    ${matched.map(m => `<span class="px-2.5 py-1 rounded-lg bg-emerald-100 dark:bg-emerald-900/40 text-emerald-800 dark:text-emerald-300 text-xs font-bold">${m}</span>`).join('')}
+                  </div>
+                </div>` : ''}
+              ${missed.length ? `
+                <div>
+                  <div class="text-xs font-bold text-rose-600 dark:text-rose-400 mb-1.5">❌ نقط نسيتها:</div>
+                  <div dir="ltr" class="font-inter flex flex-wrap gap-1.5">
+                    ${missed.map(m => `<span class="px-2.5 py-1 rounded-lg bg-rose-100 dark:bg-rose-900/40 text-rose-800 dark:text-rose-300 text-xs font-bold">${m}</span>`).join('')}
+                  </div>
+                </div>` : ''}
+            </div>
+          `;
+        }
+
+        return `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm space-y-3.5">
+            ${headerHtml}
+            <textarea id="recite-input-${e.id}" dir="ltr" rows="3" placeholder="Type the keywords you remember (e.g., Discover, Design, Develop...)..." class="w-full font-inter text-sm p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border-2 border-slate-200 dark:border-slate-700 focus:border-blue-500 outline-none transition">${rSt.text}</textarea>
+            <div class="flex flex-wrap gap-2.5">
+              <button onclick="checkRecitation(${e.id})" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm transition">✍️ صحّح إجابتي</button>
+              <button onclick="clearRecitation(${e.id})" class="py-2.5 px-4 rounded-xl bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 font-bold text-xs sm:text-sm transition">مسح</button>
+              <button onclick="document.getElementById('recite-sol-${e.id}').classList.toggle('hidden')" class="py-2.5 px-4 rounded-xl bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 font-bold text-xs sm:text-sm transition">👁️ النموذجية</button>
+            </div>
+            ${resHtml}
+            <div id="recite-sol-${e.id}" dir="ltr" class="hidden font-inter text-sm leading-relaxed p-4 rounded-xl bg-blue-50/60 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-800 text-left">
+              ${e.a}
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 7. QUICK REVIEW & INSTANT SEARCH
+    // =========================================================================
+    document.getElementById('search-input').addEventListener('input', renderReview);
+
+    function renderReview() {
+      const q = (document.getElementById('search-input').value || '').toLowerCase().trim();
+      let html = '';
+
+      MCQS.filter(m => !q || m.q.toLowerCase().includes(q) || m.options.some(o => o.toLowerCase().includes(q)) || (m.note && m.note.toLowerCase().includes(q))).forEach(m => {
+        const isFav = favs.includes('m_' + m.id);
+        const isWarn = m.note && m.note.includes('⚠️');
+        const noteCls = isWarn
+          ? 'bg-amber-50 dark:bg-amber-950/40 border-r-4 border-amber-500 text-amber-900 dark:text-amber-200'
+          : 'bg-blue-50 dark:bg-blue-950/40 border-r-4 border-blue-500 text-slate-700 dark:text-slate-300';
+
+        html += `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-extrabold">MCQ #${m.id}</span>
+              <button onclick="toggleFav('m_${m.id}')" class="text-2xl transition ${isFav ? 'opacity-100 scale-110' : 'opacity-35 hover:opacity-75'}">⭐</button>
+            </div>
+            <div dir="ltr" class="font-inter text-sm sm:text-base font-bold mb-2.5 text-left">${m.q}</div>
+            <div dir="ltr" class="font-inter text-sm font-bold text-emerald-600 dark:text-emerald-400 text-left">✅ ${m.options[m.ans]}</div>
+            ${m.note ? `<div class="mt-3 p-3 rounded-xl text-xs font-semibold ${noteCls}">${m.note}</div>` : ''}
+          </div>
+        `;
+      });
+
+      ESSAYS.filter(e => !q || e.q.toLowerCase().includes(q) || e.a.toLowerCase().includes(q)).forEach(e => {
+        const isFav = favs.includes('e_' + e.id);
+        html += `
+          <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">مقالي #${e.id}</span>
+              <button onclick="toggleFav('e_${e.id}')" class="text-2xl transition ${isFav ? 'opacity-100 scale-110' : 'opacity-35 hover:opacity-75'}">⭐</button>
+            </div>
+            <div dir="ltr" class="font-inter text-sm sm:text-base font-bold mb-3 text-left">${e.q}</div>
+            <div dir="ltr" class="font-inter text-sm leading-relaxed p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left">${e.a}</div>
+          </div>
+        `;
+      });
+
+      document.getElementById('review-list').innerHTML = html || `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm font-bold text-slate-500">لا توجد نتائج مطابقة للبحث.</div>`;
+    }
+
+    // =========================================================================
+    // 8. FAVORITES VIEW
+    // =========================================================================
+    function renderFavs() {
+      const container = document.getElementById('fav-list');
+      if (!favs.length) {
+        container.innerHTML = `<div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 text-center text-sm font-bold text-slate-500">لم تقم بإضافة أي أسئلة إلى المفضلة بعد ⭐</div>`;
+        return;
+      }
+
+      let html = '';
+      favs.forEach(k => {
+        if (k.startsWith('m_')) {
+          const m = MCQS.find(x => x.id === Number(k.slice(2)));
+          if (m) {
+            html += `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-3 py-1 rounded-full bg-blue-100 dark:bg-blue-900/40 text-blue-700 dark:text-blue-300 text-xs font-extrabold">MCQ #${m.id}</span>
+                  <button onclick="toggleFav('${k}')" class="text-2xl opacity-100 scale-110">⭐</button>
+                </div>
+                <div dir="ltr" class="font-inter text-sm sm:text-base font-bold mb-2 text-left">${m.q}</div>
+                <div dir="ltr" class="font-inter text-sm font-bold text-emerald-600 dark:text-emerald-400 text-left">✅ ${m.options[m.ans]}</div>
+              </div>
+            `;
+          }
+        } else if (k.startsWith('e_')) {
+          const e = ESSAYS.find(x => x.id === Number(k.slice(2)));
+          if (e) {
+            html += `
+              <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  <span class="px-3 py-1 rounded-full bg-emerald-100 dark:bg-emerald-900/40 text-emerald-700 dark:text-emerald-300 text-xs font-extrabold">مقالي #${e.id}</span>
+                  <button onclick="toggleFav('${k}')" class="text-2xl opacity-100 scale-110">⭐</button>
+                </div>
+                <div dir="ltr" class="font-inter text-sm sm:text-base font-bold mb-3 text-left">${e.q}</div>
+                <div dir="ltr" class="font-inter text-sm leading-relaxed p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 text-left">${e.a}</div>
+              </div>
+            `;
+          }
+        }
+      });
+      container.innerHTML = html;
+    }
+
+    // =========================================================================
+    // 9. CUSTOM RESET MODAL & CONFETTI CELEBRATION
+    // =========================================================================
+    const modal = document.getElementById('confirm-modal');
+    function askResetProgress() {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+    document.getElementById('confirm-no').onclick = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+    document.getElementById('confirm-yes').onclick = () => {
+      favs = [];
+      savedMistakes = [];
+      solvedIds = [];
+      essayStatus = {};
+      Object.values(STORAGE_KEYS).forEach(k => {
+        if (k !== STORAGE_KEYS.theme) {
+          try { localStorage.removeItem(k); } catch (e) {}
+        }
+      });
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      updateHomeStats();
+      showToast('تم تصفير جميع البيانات بنجاح 🗑️', 'success');
+    };
+
+    function launchConfetti() {
+      const canvas = document.getElementById('confetti-canvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      const colors = ['#2563eb', '#7c3aed', '#16a34a', '#f59e0b', '#ef4444', '#06b6d4'];
+      const pieces = Array.from({ length: 130 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * -canvas.height,
+        w: Math.random() * 8 + 5,
+        h: Math.random() * 10 + 6,
+        c: colors[Math.floor(Math.random() * colors.length)],
+        vy: Math.random() * 3.5 + 2.5,
+        vx: (Math.random() - 0.5) * 2,
+        rot: Math.random() * Math.PI
+      }));
+      let frames = 0;
+      function draw() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        pieces.forEach(p => {
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.c;
+          ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+          p.y += p.vy;
+          p.x += p.vx;
+          p.rot += 0.05;
+        });
+        frames++;
+        if (frames < 150) requestAnimationFrame(draw);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      draw();
+    }
+
+    // Initialize Dashboard on Load
+    initTheme();
+    updateHomeStats();
+    updateAutoAdvanceBtn();
+  </script>
+</body>
+</html>
